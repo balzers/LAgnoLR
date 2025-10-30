@@ -1,7 +1,7 @@
-From Coq.Logic Require Import Eqdep_dec.
+From Stdlib.Logic Require Import Eqdep_dec.
 From stdpp Require Import base tactics gmap gmultiset option fin_maps ssreflect.
 From ST Require Import stdsharp syntax syntax_instances.
-From Coq.Program Require Import Equality.
+From Stdlib.Program Require Import Equality.
 
 (* Process languages *)
 Structure ProcLang := mkProgLang {

@@ -67,20 +67,20 @@ Section Forall2.
     Context `{Countable K}.
     Definition M := gmap K.
 
-    Lemma gmap_Forall2_impl (R' : K → A → B → Type) (m1 : M A) (m2 : M B) :
+    Lemma gmap_Forall2_impl (R' : K → A → B → Type) {m1 : M A} {m2 : M B} :
       gmap_Forall2 R m1 m2 →
       (∀ i x1 x2, R i x1 x2 → R' i x1 x2) →
       gmap_Forall2 R' m1 m2.
     Proof. intros Hm ? i. destruct (Hm i); constructor; eauto. Qed.
   
-    Lemma gmap_Forall2_fmap_r (m1 : M A) (m2 : M B)
+    Lemma gmap_Forall2_fmap_r {m1 : M A} {m2 : M B}
       {B'} `{EqDecision B'} `{Countable B'} (R' : K → A → B' → Type) (f : B -> B') :
       gmap_Forall2 R m1 m2 →
       (∀ i x1 x2, R i x1 x2 → R' i x1 (f x2)) →
       gmap_Forall2 R' m1 (f <$> m2).
     Proof. intros Hm ? i. rewrite lookup_fmap. destruct (Hm i); constructor; eauto. Qed.
 
-    Lemma gmap_Forall2_fmap_l (m1 : M A) (m2 : M B)
+    Lemma gmap_Forall2_fmap_l {m1 : M A} {m2 : M B}
       {A'} `{EqDecision A'} `{Countable A'} (R' : K → A' → B → Type) (f : A -> A') :
       gmap_Forall2 R m1 m2 →
       (∀ i x1 x2, R i x1 x2 → R' i (f x1) x2) →
@@ -104,7 +104,7 @@ Section Forall2.
       gmap_Forall2 R m1 m2 → gmap_Forall2 R (delete i m1) (delete i m2).
     Proof.
       intros Hm j. destruct (decide (i = j)) as [->|].
-      - rewrite !lookup_delete. constructor.
+      - rewrite !lookup_delete_eq. constructor.
       - by rewrite -> !lookup_delete_ne by done.
     Qed.
   
@@ -112,7 +112,7 @@ Section Forall2.
       R i x1 x2 → gmap_Forall2 R m1 m2 → gmap_Forall2 R (<[i:=x1]> m1) (<[i:=x2]> m2).
     Proof.
       intros Hx Hm j. destruct (decide (i = j)) as [->|].
-      - rewrite !lookup_insert. by constructor.
+      - rewrite !lookup_insert_eq. by constructor.
       - by rewrite -> !lookup_insert_ne by done.
     Qed.
 
@@ -127,7 +127,7 @@ Section Forall2.
     Proof.
       intros Hi1 Hi2. split. 2: intros []; by eapply gmap_Forall2_insert_2. 
       intros Hm. split.
-      - specialize (Hm i). rewrite !lookup_insert in Hm. by inv Hm.
+      - specialize (Hm i). rewrite !lookup_insert_eq in Hm. by inv Hm.
       - intros j. destruct (decide (i = j)) as [->|].
         + rewrite Hi1 Hi2. constructor.
         + specialize (Hm j). by rewrite -> !lookup_insert_ne in Hm by done.
@@ -138,13 +138,13 @@ Section Forall2.
       gmap_Forall2 R (<[i:=x1]> m1) m2 →
       { x2 & { m2' & (m2 = <[i:=x2]> m2') * (m2' !! i = None) * R i x1 x2 * gmap_Forall2 R m1 m2' : Type }}.
     Proof.
-      intros ? Hm. pose proof (Hm i) as Hi. rewrite lookup_insert in Hi.
+      intros ? Hm. pose proof (Hm i) as Hi. rewrite lookup_insert_eq in Hi.
       destruct (m2 !! i) as [x2|] eqn:?; inv Hi.
       exists x2, (delete i m2). repeat constructor.
-      - by rewrite insert_delete.
-      - by rewrite lookup_delete.
+      - by rewrite insert_delete_id.
+      - by rewrite lookup_delete_eq.
       - done.
-      - rewrite <-(delete_insert m1 i x1) by done. by apply gmap_Forall2_delete.
+      - rewrite <-(delete_insert_id m1 i x1) by done. by apply gmap_Forall2_delete.
     Qed.
 
     Lemma gmap_Forall2_insert_inv_r {m1 : M A} {m2 : M B} i x2 :
@@ -152,13 +152,13 @@ Section Forall2.
       gmap_Forall2 R m1 (<[i:=x2]> m2) →
       { x1 & { m1' & (m1 = <[i:=x1]> m1') * (m1' !! i = None) * R i x1 x2 * gmap_Forall2 R m1' m2 : Type }}.
     Proof.
-      intros ? Hm. pose proof (Hm i) as Hi. rewrite lookup_insert in Hi.
+      intros ? Hm. pose proof (Hm i) as Hi. rewrite lookup_insert_eq in Hi.
       destruct (m1 !! i) as [x1|] eqn:?; inv Hi.
       exists x1, (delete i m1). repeat constructor.
-      - by rewrite insert_delete.
-      - by rewrite lookup_delete.
+      - by rewrite insert_delete_id.
+      - by rewrite lookup_delete_eq.
       - done.
-      - rewrite <-(delete_insert m2 i x2) by done. by apply gmap_Forall2_delete.
+      - rewrite <-(delete_insert_id m2 i x2) by done. by apply gmap_Forall2_delete.
     Qed.
 
     Local Definition filter_out (m1 : M A) (m2 : list (K * B)) : M A.
@@ -171,10 +171,10 @@ Section Forall2.
       delete k (filter_out (<[k := a]> m1) m2) = delete k (filter_out m1 m2).
     Proof.
       intros Hk. induction m2; simpl.
-      - rewrite delete_insert; [|done]. by rewrite delete_notin.
+      - rewrite delete_insert_id; [|done]. by rewrite delete_id.
       - destruct a0 as [k' v]. simpl. intros Hk'.
         eapply lookup_insert_None in Hk'. destruct Hk'.
-        rewrite delete_commute. rewrite IHm2; [|done]. by rewrite delete_commute.
+        rewrite delete_delete. rewrite IHm2; [|done]. by rewrite delete_delete.
     Qed.
 
     Local Lemma filter_out_notin m2 i m1 : i ∉ m2 ->
@@ -200,9 +200,9 @@ Section Forall2.
       intros Hi. induction m2.
       - inversion Hi.
       - inversion Hi; simpl.
-        1: by rewrite lookup_delete.
+        1: by rewrite lookup_delete_eq.
         destruct a. simpl. destruct (decide (i = k)); simplify_eq.
-        + by rewrite lookup_delete.
+        + by rewrite lookup_delete_eq.
         + rewrite lookup_delete_ne; [|done]. by eapply IHm2.
     Qed.
 
@@ -211,15 +211,15 @@ Section Forall2.
       gmap_Forall2 R m1 (m2 ∪ list_to_map m2') →
       gmap_Forall2 R (filter_out m1 m2') m2.
     Proof.
-      intros Hm2 Hm Hdup. unfold filter_out.
+      intros Hm2 Hm Hdup.
       revert m2 m1 Hdup Hm Hm2. induction m2'; simpl; simplify_eq.
       - intros m2 m1 Hm _ _. by rewrite map_union_empty in Hm.
       - destruct a. simpl. intros m2 m1 Hm Hdup Hm2. eapply map_disjoint_insert_r in Hm2.
         destruct Hm2 as [Hk Hdisj]. replace m2 with (delete k m2).
-        2: by rewrite delete_notin.
+        2: by rewrite delete_id.
         rewrite -insert_union_r in Hm; [|done].
         assert (NoDup m2'.*1) as Hdup' by (inversion Hdup; done).
-        assert (k ∉ (list_to_map m2' : gmap K B)) as Hk'.
+        assert (k ∉ (list_to_map m2' : M B)) as Hk'.
         1: eapply not_elem_of_list_to_map_1. by inversion Hdup.
         eapply gmap_Forall2_insert_inv_r in Hm.
         2: by eapply lookup_union_None_2.
@@ -302,6 +302,31 @@ Section Forall2.
     Lemma gmap_Forall2_lookup_None {m1 : M A} {m2 : M B} {i} :
       gmap_Forall2 R m1 m2 -> i ∉ m1 <-> i ∉ m2.
     Proof. intros Hm. split; intros Hi. all: by destruct (Hm i). Qed.
+
+    Notation "x × y" := (x * y)%type (at level 40, left associativity).
+
+    Definition gmap_Forall2_lookup_some_l
+      {m1 : M A} {m2 : M B} (i : K) :
+      gmap_Forall2 R m1 m2 ->
+      ∀ v1, m1 !! i = Some v1 ->
+      { v2 & (m2 !! i = Some v2) × R i v1 v2 }.
+      intros Hm v1 Hv1. specialize (Hm i).
+      destruct (m2 !! i) as [v2|] eqn:H2; inversion Hm.
+      - rewrite Hv1 in H1. simplify_eq. by eexists.
+      - subst; congruence.
+    Defined.
+
+    Definition gmap_Forall2_lookup_some_r
+      {m1 : M A} {m2 : M B} (i : K) :
+      gmap_Forall2 R m1 m2 ->
+      ∀ v2, m2 !! i = Some v2 ->
+      { v1 & (m1 !! i = Some v1) × R i v1 v2 }.
+      intros Hm v2 Hv2. specialize (Hm i).
+      destruct (m1 !! i) as [v1|] eqn:H1; inversion Hm.
+      - rewrite Hv2 in H3. simplify_eq. by eexists.
+      - subst; congruence.
+    Defined.
+
   End gmap_Forall2.
 End Forall2.
 
@@ -314,23 +339,25 @@ Section codom.
   Lemma codom_insert (m : gmap K (gmultiset V)) (k : K) (ms : gmultiset V) :
     k ∉ m -> codom (<[k := ms]> m) = ms ⊎ codom m.
   Proof.
-    intros. apply (map_fold_insert_L (fun _ a b => a ⊎ b)). 2: done. intros. multiset_solver.
+    intros. apply (map_fold_insert_L (fun _ a b => a ⊎ b)). 2: done. intros.
+    do 2 rewrite assoc. f_equal. by rewrite [z1 ⊎ z2] comm.
   Qed.
 
   Lemma codom_empty : codom ∅ = ∅.
   Proof. apply map_fold_empty. Qed.
 
   Lemma codom_singleton k ms : codom {[ k := ms ]} = ms.
-  Proof. unfold codom. rewrite map_fold_singleton. multiset_solver. Qed.
+  Proof. unfold codom. rewrite map_fold_singleton. by rewrite right_id. Qed.
 
   Lemma codom_union m1 m2 :
     m1 ##ₘ m2 -> codom (m1 ∪ m2) = codom m1 ⊎ codom m2.
   Proof.
     revert m2.
     induction m1 using map_first_key_ind; intros m2 Hdisj.
-    - rewrite -> codom_empty, left_id_L. multiset_solver. apply map_empty_union.
+    - rewrite codom_empty left_id_L. by rewrite left_id.
     - apply map_disjoint_insert_l in Hdisj. destruct Hdisj.
-      rewrite <- insert_union_l, codom_insert, codom_insert. 3: by rewrite lookup_union_r.
+      rewrite -insert_union_l codom_insert. rewrite codom_insert.
+      3: by rewrite lookup_union_r.
       by rewrite -> IHm1, (assoc_L (⊎)). done.
   Qed.
 End codom.

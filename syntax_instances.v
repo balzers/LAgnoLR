@@ -1,4 +1,4 @@
-From Coq Require Import String.
+From Stdlib Require Import String.
 From stdpp Require Import base tactics gmap gmultiset option fin_maps.
 From ST Require Import stdsharp syntax.
 
