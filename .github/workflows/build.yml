@@ -30,8 +30,8 @@ jobs:
         run: |
           opam init
           opam repo add coq-released https://coq.inria.fr/opam/released
-          opam install coq.8.20.1
-          opam install coq-stdpp.1.12.0
+          opam repo add iris-dev https://gitlab.mpi-sws.org/iris/opam.git
+          opam install rocq-stdpp
 
       - name: Build
         run: |
