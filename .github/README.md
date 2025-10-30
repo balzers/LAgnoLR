@@ -1,18 +1,20 @@
 [![type check](https://github.com/balzers/LAgnoLR/actions/workflows/build.yml/badge.svg)](https://github.com/balzers/LAgnoLR/actions/workflows/build.yml)
 [![arXiv](https://img.shields.io/badge/arXiv-2506.10026-b31b1b.svg)](https://arxiv.org/abs/2506.10026)
 
-The project has been tested with Coq 8.20.1.
+The project has been tested with Rocq 9.0.
 
 # Instructions for Typechecking
 
 1. Install `opam` (skip if you already have it): follow the instructions at <https://opam.ocaml.org/doc/Install.html>.
 
-2. Install the appropriate version of `std++` (skip if you already have it) and Coq:
+2. Install the development version of `std++` (skip if you already have it) and Rocq:
 
 ```bash
-opam repo add coq-released https://coq.inria.fr/opam/released
-opam install coq-stdpp.1.12.0
+opam repo add iris-dev https://gitlab.mpi-sws.org/iris/opam.git
+opam install rocq-stdpp
 ```
+
+The version of `std++` when this README was last updated is `dev.2025-08-29.0.1e510a89`.
 
 3. Typecheck the code:
 

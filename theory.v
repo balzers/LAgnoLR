@@ -52,10 +52,10 @@ Lemma substVar_notin {σ : substObj} y : y ∉ σ -> substVar σ (Var y) = Var y
 Proof. unfold substVar, lookup. by intros ->. Qed.
 
 Lemma substVar_insert_eq {σ : substObj} x a : substVar (<[x := a]> σ) (Var x) = Sym a.
-Proof. intros. unfold substVar, lookup. by rewrite lookup_insert. Qed.
+Proof. intros. unfold substVar, lookup. by rewrite lookup_insert_eq. Qed.
 
 Lemma substVar_insert_None {σ : substObj} x a : substVar (<[x := a]> σ) (Var x) = Sym a.
-Proof. unfold substVar, lookup. by rewrite lookup_insert. Qed. 
+Proof. unfold substVar, lookup. by rewrite lookup_insert_eq. Qed. 
 
 Lemma substVar_empty a : substVar ∅ a = a.
 Proof. unfold substVar, lookup. destruct a; [|done]. by rewrite lookup_empty. Qed.
@@ -65,7 +65,7 @@ Proof.
   intros H. unfold substVar, lookup. destruct x; [|done]. destruct (σ !! v0) eqn: P.
   - rewrite lookup_insert_ne. 2: eapply (lookup_ne σ); by rewrite H P. by rewrite P.
   - destruct (decide (v = v0)); simplify_eq.
-    + by rewrite lookup_insert lookup_singleton.
+    + by rewrite lookup_insert_eq lookup_singleton_eq.
     + rewrite lookup_insert_ne; [|done]. rewrite lookup_singleton_ne; [|done]. by rewrite P.
 Qed.
 
@@ -76,7 +76,7 @@ Proof.
   - by rewrite map_union_empty.
   - destruct (decide (i = x)); simplify_eq.
     + exfalso. eapply map_disjoint_spec. 1, 2: done.
-      eapply lookup_insert.
+      eapply lookup_insert_eq.
     + rewrite <- insert_union_r. 2: eapply map_disjoint_insert_l; by symmetry.
       rewrite substVar_insert_ne; [|done]. rewrite IHσ2. done.
       by eapply map_disjoint_insert_r.
@@ -86,7 +86,7 @@ Lemma subst_empty P : substTerm ∅ P = P.
 Proof. induction P; simpl; f_equal; eauto using substVar_empty. Qed.
 
 Ltac subst_delete_insert_solver v x IH := destruct (decide (v = x)); simplify_eq;
-  [ repeat (rewrite delete_insert; [|done]); rewrite delete_notin; [|done]; by rewrite subst_empty
+  [ repeat (rewrite delete_insert_id; [|done]); rewrite delete_id; [|done]; by rewrite subst_empty
   | repeat (rewrite delete_insert_ne; [|done]); rewrite delete_empty;
     rewrite IH; [done|by rewrite lookup_delete_ne] ].
 
@@ -113,11 +113,11 @@ Proof.
 Qed.
 
 Ltac subst_delete_delete_solver v x σ σ' IH := destruct (decide (v = x)); simplify_eq;
-  [ by do 2 (rewrite delete_idemp)
-  | rewrite (delete_commute σ); rewrite (delete_commute σ'); by eapply IH ].
+  [ by do 2 (rewrite delete_delete_eq)
+  | rewrite (delete_delete σ); rewrite (delete_delete σ'); by eapply IH ].
 
 Ltac subst_lookup_simple_solver v v0 := destruct (decide (v = v0)); simplify_eq;
-  [ by do 2 (rewrite lookup_delete)
+  [ by do 2 (rewrite lookup_delete_eq)
   | do 2 (rewrite lookup_delete_ne; [|done]); by f_equal ].
 
 Ltac injection_and_clear HP := injection HP; clear HP; intros.
@@ -136,12 +136,12 @@ Proof.
     destruct x; [|f_equal]; (destruct y; [|f_equal]).
     2, 3: by subst_lookup_simple_solver v v0.
     destruct (decide (v = v1)); destruct (decide (v = v0)); simplify_eq.
-    all: try (repeat (rewrite lookup_delete)). 1: done.
+    all: try (repeat (rewrite lookup_delete_eq)). 1: done.
     all: try (repeat (rewrite lookup_delete_ne; [|done])); by f_equal.
   - injection_and_clear HP. f_equal. 2: by eapply IHP.
     destruct y; [|done]. subst_lookup_simple_solver v v0.
   - injection_and_clear HP. destruct x. all: f_equal.
-    2, 3: rewrite (delete_commute σ); rewrite (delete_commute σ'); by eapply IHP.
+    2, 3: rewrite (delete_delete σ); rewrite (delete_delete σ'); by eapply IHP.
     by subst_lookup_simple_solver v v0.
   - injection_and_clear HP. by f_equal; [eapply IHP1|eapply IHP2].
   - injection_and_clear HP. f_equal. 2: by eapply IHP.
@@ -197,25 +197,25 @@ Proof.
       rewrite !delete_union. eapply subst_union_inv_r.
       1, 2: eapply map_disjoint_delete_r. 2: eapply map_disjoint_union_l; split.
       1, 2, 3: by eapply map_disjoint_delete_l.
-      replace (delete x σ2) with (delete x (<[x := 42]> σ2)) by by rewrite delete_insert_delete.
-      replace (delete x σ') with (delete x (delete x σ')) by by eapply delete_idemp.
+      replace (delete x σ2) with (delete x (<[x := 42]> σ2)) by by rewrite delete_insert_eq.
+      replace (delete x σ') with (delete x (delete x σ')) by by eapply delete_delete_eq.
       rewrite <- delete_union. eapply subst_delete.
       eapply IHHP2. 2: by eapply gmap_Forall2_insert_2.
       rewrite map_disjoint_insert_l; split.
-      eapply lookup_delete. by eapply map_disjoint_delete_r.
+      eapply lookup_delete_eq. by eapply map_disjoint_delete_r.
   - done.
   - f_equal. eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ).
-    rewrite delete_union delete_insert; [|done].
+    rewrite delete_union delete_insert_id; [|done].
     eapply map_disjoint_insert_l in Hdisj. destruct Hdisj.
-    rewrite delete_notin; [|done]. by eapply IHHP.
+    rewrite delete_id; [|done]. by eapply IHHP.
   - f_equal. replace (delete y (σ ∪ σ')) with (delete y ((<[y := 42]> σ) ∪ delete y σ')).
-    2: do 2 (rewrite delete_union); rewrite delete_idemp; by rewrite delete_insert_delete.
+    2: do 2 (rewrite delete_union); rewrite delete_delete_eq; by rewrite delete_insert_eq.
     replace (delete y σ) with (delete y (<[y := 42]> σ)).
-    2: by rewrite delete_insert_delete.
+    2: by rewrite delete_insert_eq.
     eapply subst_delete. eapply IHHP. 2: by eapply gmap_Forall2_insert_2.
     rewrite map_disjoint_insert_l; split.
-    by eapply lookup_delete. by eapply map_disjoint_delete_r.
+    by eapply lookup_delete_eq. by eapply map_disjoint_delete_r.
   - eapply gmap_Forall2_insert_inv_r in Hσ. 2: by rewrite lookup_insert_ne.
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ).
     eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
@@ -224,8 +224,8 @@ Proof.
     eapply map_disjoint_insert_l in Hdisj. destruct Hdisj as (Hyσ' & Hdisj).
     f_equal. 1, 2: eapply substVar_union_inv_r.
     1, 3: eapply map_disjoint_insert_l; split; [done|by eapply map_disjoint_insert_l].
-    eexists. eapply lookup_insert. eexists. rewrite lookup_insert_ne; [|done]. eapply lookup_insert.
-    rewrite insert_commute; [|done]. rewrite <- insert_union_l.
+    eexists. eapply lookup_insert_eq. eexists. rewrite lookup_insert_ne; [|done]. eapply lookup_insert_eq.
+    rewrite insert_insert_ne; [|done]. rewrite <- insert_union_l.
     rewrite -> (subst_insert y). 2: eapply lookup_union_None; split; [|done].
     rewrite -> (subst_insert y). 2, 3: by rewrite lookup_insert_ne. f_equal.
     eapply IHHP. eapply map_disjoint_insert_l; by split.
@@ -233,39 +233,39 @@ Proof.
   - eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ).
     f_equal.
-    + eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert.
+    + eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert_eq.
     + rewrite <- insert_union_l. rewrite -> (subst_insert y). rewrite -> (subst_insert y).
       f_equal. eapply IHHP. 4: eapply lookup_union_None; split.
       1, 5: by eapply map_disjoint_insert_l.
       all: done.
   - eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ).
-    f_equal. eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert.
+    f_equal. eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert_eq.
     rewrite <- insert_union_l.
     set U1 := <[x:=a']> (σ'' ∪ σ').
     set U2 := <[x:=a']> σ''.
     replace (delete y U1) with (delete y (<[y:=a']> (delete y U1))).
-    2: rewrite delete_insert; [done|eapply lookup_delete].
+    2: rewrite delete_insert_id; [done|eapply lookup_delete_eq].
     replace (delete y U2) with (delete y (<[y:=a']> (delete y U2))).
-    2: rewrite delete_insert; [done|eapply lookup_delete].
+    2: rewrite delete_insert_id; [done|eapply lookup_delete_eq].
     eapply subst_delete. unfold U1. rewrite delete_insert_ne; [|done].
     rewrite delete_union. do 2 (rewrite insert_union_l).
     rewrite <- delete_insert_ne; [|done].
     eapply IHHP. all: unfold U2. 1: eapply map_disjoint_insert_l; split.
-    by eapply lookup_delete.
+    by eapply lookup_delete_eq.
     by eapply map_disjoint_delete_r, map_disjoint_delete_l.
     eapply gmap_Forall2_insert_2; [done|]. rewrite delete_insert_ne; [|done].
-    rewrite delete_notin. 2: by eapply gmap_Forall2_lookup_None.
+    rewrite delete_id. 2: by eapply gmap_Forall2_lookup_None.
     by eapply gmap_Forall2_insert_2.
   - rewrite IHHP1. rewrite IHHP2. all: done.
   - eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ). f_equal.
-    + eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert.
+    + eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert_eq.
     + eapply IHHP; [done|]. by eapply gmap_Forall2_insert_2.
   - f_equal. by eapply IHHP.
   - eapply gmap_Forall2_insert_inv_r in Hσ; [|done].
     destruct Hσ as (a' & σ'' & ((-> & Hx) & _) & Hσ).
-    f_equal. eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert.
+    f_equal. eapply substVar_union_inv_r; [done|]. eexists. eapply lookup_insert_eq.
     2: eapply IHHP2. 1: eapply IHHP1. 2, 4: eapply gmap_Forall2_insert_2. all: done.
 Qed.
 
@@ -576,9 +576,9 @@ Proof.
     eapply Cfg_steps_frame_rev. unfold CfgP2_12, CfgP2_2.
     rewrite map_union_comm. 2: unfold substOf; eapply map_disjoint_fmap; by eapply gmap_Forall2_disjoint.
     rewrite delete_union. rewrite <- subst_insert.
-    2: eapply lookup_union_None; split; eapply lookup_delete.
+    2: eapply lookup_union_None; split; eapply lookup_delete_eq.
     replace (delete x (substOf S2)) with (substOf S2).
-    2: rewrite delete_notin; [done|]. 2: by eapply typed_compl_lookup_None.
+    2: rewrite delete_id; [done|]. 2: by eapply typed_compl_lookup_None.
     rewrite insert_union_l.
     assert (substTerm (<[x:=42]> (substOf S2) ∪ delete x (substOf S1)) P2
           = substTerm (<[x:=42]> (substOf S2)) P2).
@@ -587,7 +587,7 @@ Proof.
     rewrite <- substOf_insert. rewrite <- substOf_delete.
     eapply substOf_discard_n. 1: done.
     + eapply gmap_Forall2_insert_2; [|done]. by eapply valueInterp_termInterp.
-    + eapply map_disjoint_insert_l. split; [eapply lookup_delete|].
+    + eapply map_disjoint_insert_l. split; [eapply lookup_delete_eq|].
       eapply map_disjoint_delete_r. symmetry. by eapply gmap_Forall2_disjoint.
   - (* send_1 *)
     by_def_of_logical_relations. intros S HS. eexists. split; [constructor|]. intro.
@@ -601,7 +601,7 @@ Proof.
     rewrite (applyCompl_insert _ _ Hx). intros a'. eapply Cfg_steps_append. 2: by apply HstepΩ'.
     unfold substOf. rewrite fmap_insert. simpl.
     simple refine (let Hσ : x ∉ fst <$> S' := _ in _). 1: by rewrite lookup_fmap Hx.
-    rewrite delete_insert; [|done].
+    rewrite delete_insert_id; [|done].
     by_def_of_logical_relations_in HΩ. destruct HΩ as (Ω1 & HΩ1 & HΩstep). specialize (HΩstep a).
     set CfgS := codom (applyComplAux <$> S').
     set CfgΩ := inst Ω a.
@@ -619,7 +619,7 @@ Proof.
     simple refine (let H' : y ∉ S := ?[H'] in _). 1: by apply (gmap_Forall2_lookup_None _ HS).
     simple refine (let H'fst : y ∉ fst <$> S := ?[H'fst] in _). 1: by rewrite lookup_fmap H'. split.
     + by apply IHHP, typed_compl_insert with (a := a).
-    + unfold substOf at 1. rewrite delete_notin. 2: done. simpl.
+    + unfold substOf at 1. rewrite delete_id. 2: done. simpl.
       rewrite fmap_insert codom_insert. 2: by rewrite lookup_fmap H'.
       (* Coq doesn't seem to understand typeclasses when doing `replace` *)
       set CfgΩ1 := applyComplAux (a, Ω1).
@@ -673,7 +673,7 @@ Proof.
     specialize (IHHP _ X).
     rewrite applyCompl_insert in IHHP. simpl in IHHP.
     unfold substOf in IHHP. rewrite fmap_insert in IHHP. simpl in IHHP.
-    rewrite insert_commute; [|done].
+    rewrite insert_insert_ne; [|done].
     2: by rewrite lookup_insert_ne in Hx.
     replace (<[x:=b]> (fst <$> S'')) with (substOf (<[x:=(b, Ω2)]> S'')).
     2: unfold substOf; by rewrite fmap_insert.
@@ -752,8 +752,8 @@ Proof.
     2: { rewrite lookup_insert_ne.
          eapply gmap_Forall2_lookup_None. apply HS. exact H0. exact H1. }
     unfold substOf in IHHP. repeat rewrite fmap_insert in IHHP. simpl in IHHP.
-    rewrite <-subst_insert. 2: by rewrite lookup_delete.
-    rewrite delete_insert_ne; [|done]. rewrite delete_notin.
+    rewrite <-subst_insert. 2: by rewrite lookup_delete_eq.
+    rewrite delete_insert_ne; [|done]. rewrite delete_id.
     2: by eapply typed_compl_lookup_None.
     by replace (inst Ω1 a ⊎ inst Ω2 b ⊎ codom (applyComplAux <$> S'))
       with (inst Ω1 a ⊎ (inst Ω2 b ⊎ codom (applyComplAux <$> S'))) by multiset_solver.
